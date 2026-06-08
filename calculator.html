@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>다크 계산기</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', 'Pretendard', -apple-system, sans-serif;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top, #2b2d42 0%, #14151f 60%);
+  }
+
+  .calculator {
+    width: 320px;
+    border-radius: 24px;
+    padding: 24px;
+    background: linear-gradient(160deg, #1f2030 0%, #16172480 100%);
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .display {
+    background: #0f1019;
+    border-radius: 16px;
+    padding: 28px 20px 20px;
+    margin-bottom: 20px;
+    text-align: right;
+    overflow: hidden;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
+  .display .expression {
+    color: #6c6f93;
+    font-size: 16px;
+    min-height: 22px;
+    word-break: break-all;
+  }
+
+  .display .result {
+    color: #ffffff;
+    font-size: 42px;
+    font-weight: 600;
+    margin-top: 6px;
+    word-break: break-all;
+    text-shadow: 0 0 18px rgba(124, 131, 253, 0.35);
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  button {
+    border: none;
+    border-radius: 14px;
+    height: 64px;
+    font-size: 20px;
+    font-weight: 500;
+    cursor: pointer;
+    color: #e7e8f3;
+    background: linear-gradient(160deg, #2a2c40 0%, #21222f 100%);
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+
+  button:hover {
+    background: linear-gradient(160deg, #34364c 0%, #292a3a 100%);
+  }
+
+  button:active {
+    transform: scale(0.95);
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  button.operator {
+    color: #ffffff;
+    background: linear-gradient(160deg, #6c63ff 0%, #4b3df0 100%);
+    box-shadow:
+      0 6px 16px rgba(108, 99, 255, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  }
+
+  button.operator:hover {
+    background: linear-gradient(160deg, #7d75ff 0%, #5b4dfa 100%);
+  }
+
+  button.equal {
+    grid-column: span 2;
+    color: #ffffff;
+    background: linear-gradient(160deg, #ff6f91 0%, #f23d6b 100%);
+    box-shadow:
+      0 6px 16px rgba(242, 61, 107, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  }
+
+  button.equal:hover {
+    background: linear-gradient(160deg, #ff85a3 0%, #ff4f7f 100%);
+  }
+
+  button.muted {
+    color: #a3a6c2;
+  }
+
+  button.zero {
+    grid-column: span 2;
+  }
+</style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="expression" id="expression">&nbsp;</div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="buttons">
+      <button class="muted" data-action="clear">C</button>
+      <button class="muted" data-action="backspace">⌫</button>
+      <button class="muted" data-action="percent">%</button>
+      <button class="operator" data-action="operator" data-value="÷">÷</button>
+
+      <button data-action="number" data-value="7">7</button>
+      <button data-action="number" data-value="8">8</button>
+      <button data-action="number" data-value="9">9</button>
+      <button class="operator" data-action="operator" data-value="×">×</button>
+
+      <button data-action="number" data-value="4">4</button>
+      <button data-action="number" data-value="5">5</button>
+      <button data-action="number" data-value="6">6</button>
+      <button class="operator" data-action="operator" data-value="−">−</button>
+
+      <button data-action="number" data-value="1">1</button>
+      <button data-action="number" data-value="2">2</button>
+      <button data-action="number" data-value="3">3</button>
+      <button class="operator" data-action="operator" data-value="+">+</button>
+
+      <button class="zero" data-action="number" data-value="0">0</button>
+      <button data-action="decimal">.</button>
+      <button class="equal" data-action="equals">=</button>
+    </div>
+  </div>
+
+<script>
+  const expressionEl = document.getElementById('expression');
+  const resultEl = document.getElementById('result');
+
+  const opMap = { '÷': '/', '×': '*', '−': '-', '+': '+' };
+
+  let expression = '';
+  let justEvaluated = false;
+
+  function render() {
+    expressionEl.textContent = expression || ' ';
+  }
+
+  function showResult(value) {
+    resultEl.textContent = value;
+  }
+
+  function evaluate() {
+    if (!expression) return;
+    try {
+      const sanitized = expression.replace(/[÷×−]/g, m => opMap[m]);
+      if (!/^[0-9+\-*/.%() ]+$/.test(sanitized)) throw new Error('invalid');
+      // eslint-disable-next-line no-new-func
+      const value = Function('"use strict"; return (' + sanitized + ')')();
+      if (!isFinite(value)) throw new Error('invalid');
+      const formatted = Number(value.toFixed(10)).toString();
+      showResult(formatted);
+      expression = formatted;
+      justEvaluated = true;
+      render();
+    } catch (e) {
+      showResult('Error');
+      expression = '';
+      justEvaluated = true;
+    }
+  }
+
+  document.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.action;
+      const value = btn.dataset.value;
+
+      switch (action) {
+        case 'number':
+          if (justEvaluated) {
+            expression = '';
+            justEvaluated = false;
+          }
+          expression += value;
+          break;
+
+        case 'decimal': {
+          if (justEvaluated) {
+            expression = '';
+            justEvaluated = false;
+          }
+          const parts = expression.split(/[+\-×÷]/);
+          const last = parts[parts.length - 1];
+          if (!last.includes('.')) {
+            expression += last === '' ? '0.' : '.';
+          }
+          break;
+        }
+
+        case 'operator':
+          if (justEvaluated) justEvaluated = false;
+          if (expression === '' && value !== '−') return;
+          if (/[+\-×÷]$/.test(expression)) {
+            expression = expression.slice(0, -1) + value;
+          } else {
+            expression += value;
+          }
+          break;
+
+        case 'percent':
+          if (expression) {
+            try {
+              const sanitized = expression.replace(/[÷×−]/g, m => opMap[m]);
+              const value = Function('"use strict"; return (' + sanitized + ')')() / 100;
+              expression = Number(value.toFixed(10)).toString();
+            } catch (e) { /* ignore invalid expression */ }
+          }
+          break;
+
+        case 'backspace':
+          expression = expression.slice(0, -1);
+          justEvaluated = false;
+          break;
+
+        case 'clear':
+          expression = '';
+          justEvaluated = false;
+          showResult('0');
+          break;
+
+        case 'equals':
+          evaluate();
+          return;
+      }
+
+      render();
+      if (action !== 'clear') {
+        showResult(expression === '' ? '0' : expression);
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const keyMap = { '*': '×', '/': '÷', '-': '−' };
+    if (/[0-9]/.test(e.key)) {
+      document.querySelector(`button[data-action="number"][data-value="${e.key}"]`).click();
+    } else if (['+', '-', '*', '/'].includes(e.key)) {
+      const mapped = keyMap[e.key] || e.key;
+      document.querySelector(`button[data-action="operator"][data-value="${mapped}"]`).click();
+    } else if (e.key === 'Enter' || e.key === '=') {
+      e.preventDefault();
+      document.querySelector('button[data-action="equals"]').click();
+    } else if (e.key === 'Backspace') {
+      document.querySelector('button[data-action="backspace"]').click();
+    } else if (e.key === 'Escape') {
+      document.querySelector('button[data-action="clear"]').click();
+    } else if (e.key === '.') {
+      document.querySelector('button[data-action="decimal"]').click();
+    } else if (e.key === '%') {
+      document.querySelector('button[data-action="percent"]').click();
+    }
+  });
+
+  render();
+  showResult('0');
+</script>
+</body>
+</html>
